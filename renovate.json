@@ -19,6 +19,7 @@
       "description": "AliasVault itself: always reviewed by a person",
       "matchPackageNames": ["ghcr.io/aliasvault/api"],
       "commitMessageTopic": "AliasVault",
+      "changelogUrl": "https://github.com/aliasvault/aliasvault/releases",
       "addLabels": ["no-automerge", "release:minor"]
     },
     {

@@ -50,6 +50,18 @@ For example, with a static address:
 CT_IP=192.168.1.50/24 CT_GATEWAY=192.168.1.1 bash create-lxc.sh
 ```
 
+### AliasVault settings
+
+Settings from AliasVault's `.env` file work too, with `AV_` in front of the name:
+
+```bash
+AV_HOSTNAME=aliasvault.example.com \
+AV_PUBLIC_REGISTRATION_ENABLED=false \
+bash create-lxc.sh
+```
+
+The script stops before it creates anything if a name doesn't exist. See [Settings](settings.md) for the full list.
+
 ## Update and configure
 
 Open the container and use `install.sh` as described in the [AliasVault documentation](https://docs.aliasvault.com/installation/script/):

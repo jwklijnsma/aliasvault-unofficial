@@ -4,9 +4,9 @@ name: Helm chart
 on:
   push:
     branches: [main]
-    paths: [charts/**, .github/workflows/helm-chart.yml]
+    paths: [charts/**, tests/upstream-settings.txt, .github/workflows/helm-chart.yml]
   pull_request:
-    paths: [charts/**, .github/workflows/helm-chart.yml]
+    paths: [charts/**, tests/upstream-settings.txt, .github/workflows/helm-chart.yml]
   workflow_dispatch:
   # Called by release.yml, so a release is only tagged on a commit that passes.
   workflow_call:
@@ -40,6 +40,15 @@ jobs:
             exit 1
           fi
 
+      - name: All settings render
+        run: |
+          helm template aliasvault "$CHART" -f "$CHART/ci/all-settings-values.yaml" > all.yaml
+          for text in '192.168.0.0/16 0;' '203.0.113.0/24 0;' 'name: TZ' 'name: ONLY_API' 'name: ONLY_SMTP' 'port: 2525' 'nodePort: 30587'; do
+            grep -qF -- "$text" all.yaml || { echo "::error::Missing in the manifests: $text"; exit 1; }
+          done
+          [ "$(grep -c 'name: TZ' all.yaml)" = 4 ]
+          [ "$(grep -c 'name: ONLY_API' all.yaml)" = 1 ]
+
       # The chart has its own copy of the reverse proxy configuration. When this fails, apply the
       # upstream change to templates/web-config.yaml and update ci/upstream-nginx.sha256.
       - name: Upstream nginx configuration is unchanged
@@ -48,6 +57,14 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fsSLO "https://raw.githubusercontent.com/aliasvault/aliasvault/$version/apps/server/nginx-80-443.conf"
           sha256sum --check "$GITHUB_WORKSPACE/$CHART/ci/upstream-nginx.sha256"
+
+      # When this fails, add the new setting to the chart and docs/settings.md, or remove the old
+      # one, and update tests/upstream-settings.txt.
+      - name: Upstream settings are unchanged
+        run: |
+          version=$(sed -n 's/^appVersion: "\(.*\)"/\1/p' "$CHART/Chart.yaml")
+          curl -fsSL "https://raw.githubusercontent.com/aliasvault/aliasvault/$version/.env.example" > "$RUNNER_TEMP/env"
+          grep -oE '^[A-Z_]+=' "$RUNNER_TEMP/env" | tr -d = | LC_ALL=C sort | diff tests/upstream-settings.txt -
 
       # The restricted Pod Security Standard is comparable to the restricted-v2 SCC of OpenShift.
       - name: Create cluster

@@ -23,7 +23,7 @@ helm install aliasvault oci://ghcr.io/jwklijnsma/charts/aliasvault \
   --set ingress.host=aliasvault.example.com
 ```
 
-[Installation guide](https://jwklijnsma.github.io/aliasvault-unofficial/kubernetes/) · [All settings](charts/aliasvault/values.yaml)
+[Installation guide](https://jwklijnsma.github.io/aliasvault-unofficial/kubernetes/) · [OCI repository](https://jwklijnsma.github.io/aliasvault-unofficial/oci-repository/) · [Settings](https://jwklijnsma.github.io/aliasvault-unofficial/settings/)
 
 ## Proxmox LXC
 
@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/ma
 bash create-lxc.sh
 ```
 
-[Installation guide](https://jwklijnsma.github.io/aliasvault-unofficial/proxmox-lxc/)
+[Installation guide](https://jwklijnsma.github.io/aliasvault-unofficial/proxmox-lxc/) · [Settings](https://jwklijnsma.github.io/aliasvault-unofficial/settings/)
 
 ## Test status
 

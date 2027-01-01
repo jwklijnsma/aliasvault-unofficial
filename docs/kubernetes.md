@@ -2,7 +2,7 @@
 
 The Helm chart runs AliasVault with one Deployment per service and a PostgreSQL StatefulSet. It is made for Kubernetes 1.27 or newer and OpenShift 4.14 or newer. All containers run without root.
 
-The chart is published as an OCI artifact, so you don't need to add a repository:
+The chart is published as an OCI artifact, so you don't need to add a repository (see [OCI repository](oci-repository.md)):
 
 ```
 oci://ghcr.io/jwklijnsma/charts/aliasvault
@@ -72,6 +72,10 @@ secrets:
   adminPasswordHash: "AQAAAA..."
   adminPasswordGeneratedAt: "2026-01-31T12:00:00Z"
 ```
+
+## Other settings
+
+See [Settings](settings.md) for every AliasVault setting and its Helm value.
 
 ## Secrets
 

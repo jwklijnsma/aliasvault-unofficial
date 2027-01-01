@@ -83,8 +83,10 @@ jobs:
 
           # PRs merged into main since the last release, and their labels.
           since=$( [ -n "$last" ] && git log -1 --format=%ct "$last" || echo 0 )
+          # The PR that the last release was made from can have a merge time just after its commit.
+          released=$( [ -n "$last" ] && git rev-list -n 1 "$last" || echo none )
           labels=$(gh api --paginate "repos/$REPO/pulls?state=closed&base=main&per_page=100" \
-                     --jq ".[] | select(.merged_at != null and (.merged_at | fromdateiso8601) > $since) | .labels[].name")
+                     --jq ".[] | select(.merged_at != null and (.merged_at | fromdateiso8601) > $since and .merge_commit_sha != \"$released\") | .labels[].name")
           bump="patch"
           grep -qx 'release:minor' <<< "$labels" && bump=minor
           grep -qx 'release:major' <<< "$labels" && bump=major

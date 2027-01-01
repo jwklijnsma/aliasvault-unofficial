@@ -19,7 +19,7 @@ jobs:
   install:
     name: Install and update
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -39,6 +39,17 @@ jobs:
           [ -z "$(sudo incus list -f csv)" ]
       - name: Static address without gateway fails
         run: "! sudo CT_IP=192.168.1.5/24 proxmox/create-lxc.sh"
+      # install.sh looks up the latest version without a token, and runners share their IP address.
+      - name: Wait for room in the GitHub API rate limit
+        run: |
+          for _ in $(seq 20); do
+            left=$(curl -fsS https://api.github.com/rate_limit | jq .resources.core.remaining) || left=0
+            echo "Requests left: $left"
+            [ "$left" -ge 10 ] && exit 0
+            sleep 60
+          done
+          echo "::error::The GitHub API rate limit for this runner is used up. Run the job again."
+          exit 1
       - name: Install
         run: sudo CT_YES=true proxmox/create-lxc.sh | tee install.log | sed -E 's/(Password:.{0,12}) .*/\1 ***/'
       - name: Check

@@ -59,8 +59,9 @@ jobs:
           for i in $(seq 40); do curl -fsSk https://$ip/api 2>/dev/null | grep -qx OK && break; sleep 3; done
           set -ex
           [ "$(curl -fsSk https://$ip/api)" = OK ]
-          curl -fsSk https://$ip/ | grep -q '<div id="app"'
-          curl -fsSkL https://$ip/admin/user/login | grep -q AliasVault
+          curl -fsSk --retry 40 --retry-delay 3 --retry-all-errors https://$ip/ | grep '<div id="app"' >/dev/null
+          # The admin app can start later than the API
+          curl -fsSkL --retry 40 --retry-delay 3 --retry-all-errors https://$ip/admin/user/login | grep AliasVault >/dev/null
           S
           bash check.sh
           grep "https://$(sudo incus exec ct100 -- ip -4 -o addr show dev eth0 | awk '{sub("/.*","",$4); print $4}')$" install.log

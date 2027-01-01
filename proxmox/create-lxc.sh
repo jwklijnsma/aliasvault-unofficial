@@ -187,6 +187,23 @@ install_aliasvault() {
         cd "$1"
         curl -fsSL "$2" -o install.sh
         chmod +x install.sh
+
+        # install.sh stops when one of these fails once, and the network of a container that
+        # just got Docker can drop for a moment.
+        for url in https://api.github.com https://raw.githubusercontent.com https://ghcr.io; do
+            ok=0
+            for _ in $(seq 60); do
+                if curl -sS --connect-timeout 10 --max-time 30 -o /dev/null "$url"; then
+                    ok=$((ok + 1))
+                    [ "$ok" -lt 3 ] || break
+                else
+                    ok=0
+                fi
+                sleep 1
+            done
+            [ "$ok" -ge 3 ] || { echo "Cannot reach $url from the container." >&2; exit 1; }
+        done
+
         if [ -n "$3" ]; then
             printf "%s\n" "$3" > .env
         fi

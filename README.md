@@ -34,6 +34,13 @@ curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/ma
 bash create-lxc.sh
 ```
 
+To update AliasVault later, with a snapshot or backup first:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/main/proxmox/update-lxc.sh -o update-lxc.sh
+bash update-lxc.sh
+```
+
 [Installation guide](https://jwklijnsma.github.io/aliasvault-unofficial/proxmox-lxc/) · [Settings](https://jwklijnsma.github.io/aliasvault-unofficial/settings/)
 
 ## Test status
@@ -41,7 +48,7 @@ bash create-lxc.sh
 | | Tested in CI | Tested on real hardware |
 |---|---|---|
 | Helm chart | Install, and upgrade from the last release, on kind, with the restricted Pod Security Standard and a random user ID | Not yet on OpenShift |
-| Proxmox LXC | Install, restart and update in an unprivileged container, with stand-ins for the Proxmox commands | Not yet on Proxmox VE |
+| Proxmox LXC | Install, restart, update from an old version and rollback in an unprivileged container, with stand-ins for the Proxmox commands | Not yet on Proxmox VE |
 
 Did you try one of these? Please [share the result](https://github.com/jwklijnsma/aliasvault-unofficial/issues).
 

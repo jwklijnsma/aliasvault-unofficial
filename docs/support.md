@@ -11,7 +11,7 @@ Report security problems [privately](https://github.com/jwklijnsma/aliasvault-un
 ## New AliasVault versions
 
 - **Helm chart:** Renovate checks for new AliasVault versions and opens a pull request, and a workflow opens an issue that tracks it. CI installs the chart with the new images, and fails if AliasVault has changed its settings or the nginx configuration that the chart is based on. A person merges the pull request, and the new chart is released right after that.
-- **Proxmox LXC:** the script always installs the latest AliasVault release. CI runs it every week and for every new AliasVault version.
+- **Proxmox LXC:** the script always installs the latest AliasVault release, and [the update script](proxmox-lxc.md#update) updates an existing container. CI runs it every week and for every new AliasVault version.
 
 ## Tests for every release
 

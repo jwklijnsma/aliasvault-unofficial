@@ -15,6 +15,14 @@
 
     A script that creates a container and runs the official `install.sh` in it.
 
+-   :material-cog: **[Settings](settings.md)**
+
+    Every AliasVault setting, for both methods.
+
+-   :material-package-variant-closed: **[OCI repository](oci-repository.md)**
+
+    Where the chart is published, with Argo CD and Flux.
+
 -   :material-lifebuoy: **[Support and releases](support.md)**
 
     Where to ask for help, and how new AliasVault versions are followed.

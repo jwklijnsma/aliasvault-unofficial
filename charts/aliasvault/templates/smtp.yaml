@@ -44,6 +44,9 @@ spec:
               value: {{ .Values.smtp.advertisedHostname | quote }}
             - name: SMTP_TLS_ENABLED
               value: {{ ternary "true" "false" (not (empty .Values.smtp.tls.existingSecret)) | quote }}
+            {{- with concat .Values.extraEnv .Values.smtp.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           ports:
             - name: smtp
               containerPort: 25
@@ -101,9 +104,15 @@ spec:
     app.kubernetes.io/component: smtp
   ports:
     - name: smtp
-      port: 25
+      port: {{ .Values.smtp.service.port }}
       targetPort: smtp
+      {{- with .Values.smtp.service.nodePort }}
+      nodePort: {{ . }}
+      {{- end }}
     - name: submission
-      port: 587
+      port: {{ .Values.smtp.service.submissionPort }}
       targetPort: submission
+      {{- with .Values.smtp.service.submissionNodePort }}
+      nodePort: {{ . }}
+      {{- end }}
 {{- end }}

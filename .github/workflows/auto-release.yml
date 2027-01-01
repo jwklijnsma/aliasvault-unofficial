@@ -1,8 +1,8 @@
 name: auto-release
 
 # Starts the release workflow on its own:
-#   - right after one of your PRs is merged into main (not bot PRs, not
-#     direct pushes);
+#   - right after one of your PRs, or a new AliasVault version, is merged into
+#     main (not other bot PRs, not direct pushes);
 #   - every Monday, for whatever was merged since the last release (bot updates).
 # It does nothing when main has no commits since the last tag.
 #
@@ -54,7 +54,11 @@ jobs:
           num=$(jq -r .number <<< "$pr"); user=$(jq -r .user.login <<< "$pr")
           head=$(jq -r .head.ref <<< "$pr"); labels=$(jq -r '.labels[].name' <<< "$pr")
           echo "Merged PR #$num by $user ($head)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [[ "$user" == *"[bot]" || "$head" == renovate/* ]] || grep -qx no-release <<< "$labels"; then
+          bot=false
+          [[ "$user" == *"[bot]" || "$head" == renovate/* ]] && bot=true
+          # A bot PR with a release: label (a new AliasVault version) is released right away.
+          grep -q '^release:' <<< "$labels" && bot=false
+          if [ "$bot" = true ] || grep -qx no-release <<< "$labels"; then
             echo "Bot update or no-release: goes out with the next release." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
           fi

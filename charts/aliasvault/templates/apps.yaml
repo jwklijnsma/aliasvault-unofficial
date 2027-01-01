@@ -1,6 +1,6 @@
 {{- /* The .NET services share one shape: same user, secrets, writable paths and database settings. */}}
 {{- $fullname := include "aliasvault.fullname" . }}
-{{- $api := dict "component" "api" "image" "api" "port" 3001 "resources" .Values.api.resources
+{{- $api := dict "component" "api" "image" "api" "port" 3001 "resources" .Values.api.resources "extraEnv" .Values.api.extraEnv
     "keys" (list "jwt_key") "optionalKeys" list
     "env" (dict
       "PUBLIC_REGISTRATION_ENABLED" .Values.config.publicRegistrationEnabled
@@ -8,10 +8,10 @@
       "MAX_UPLOAD_SIZE_MB" .Values.config.maxUploadSizeMb
       "PRIVATE_EMAIL_DOMAINS" (join "," .Values.config.privateEmailDomains)
       "HIDDEN_PRIVATE_EMAIL_DOMAINS" (join "," .Values.config.hiddenPrivateEmailDomains)) }}
-{{- $admin := dict "component" "admin" "image" "admin" "port" 3002 "resources" .Values.admin.resources
+{{- $admin := dict "component" "admin" "image" "admin" "port" 3002 "resources" .Values.admin.resources "extraEnv" .Values.admin.extraEnv
     "keys" list "optionalKeys" (list "admin_password_hash")
     "env" (dict "IP_LOGGING_ENABLED" .Values.config.ipLoggingEnabled) }}
-{{- $taskRunner := dict "component" "task-runner" "image" "task-runner" "resources" .Values.taskRunner.resources
+{{- $taskRunner := dict "component" "task-runner" "image" "task-runner" "resources" .Values.taskRunner.resources "extraEnv" .Values.taskRunner.extraEnv
     "keys" list "optionalKeys" list "env" dict }}
 {{- range list $api $admin $taskRunner }}
 ---
@@ -56,6 +56,9 @@ spec:
             {{- range $key, $value := .env }}
             - name: {{ $key }}
               value: {{ $value | toString | quote }}
+            {{- end }}
+            {{- with concat $.Values.extraEnv .extraEnv }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
           {{- if .port }}
           ports:

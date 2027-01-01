@@ -7,6 +7,9 @@
 #
 # Every setting below can be overridden with an environment variable, for example:
 #   CT_DISK=32 CT_BRIDGE=vmbr1 CT_YES=true ./create-lxc.sh
+#
+# AliasVault's own settings (its .env file) can be set the same way with the prefix AV_, for example:
+#   AV_PUBLIC_REGISTRATION_ENABLED=false AV_HOSTNAME=aliasvault.example.com ./create-lxc.sh
 
 set -euo pipefail
 
@@ -25,6 +28,9 @@ CT_YES="${CT_YES:-false}"             # true = don't ask questions
 
 INSTALL_DIR="/opt/aliasvault"
 INSTALL_SCRIPT_URL="https://github.com/aliasvault/aliasvault/releases/latest/download/install.sh"
+RELEASES_URL="https://github.com/aliasvault/aliasvault/releases/latest"
+ENV_CONTENT=""
+SETTINGS=""
 CREATED=false
 
 info() { printf '\033[0;36m> %s\033[0m\n' "$1"; }
@@ -69,6 +75,33 @@ check_host() {
     [ "$CT_IP" = "dhcp" ] || [ -n "$CT_GATEWAY" ] || fail "Set CT_GATEWAY when you use a static CT_IP."
 }
 
+# Fills ENV_CONTENT with AliasVault's default .env file and the AV_ settings. Stays empty without
+# AV_ settings: install.sh then creates the file itself.
+prepare_settings() {
+    local variable key version
+    local -a variables
+    mapfile -t variables < <(compgen -e AV_ || true)
+    [ "${#variables[@]}" -gt 0 ] || return 0
+
+    version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$RELEASES_URL") || fail "Cannot reach GitHub."
+    ENV_CONTENT=$(curl -fsSL "https://raw.githubusercontent.com/aliasvault/aliasvault/${version##*/}/.env.example") \
+        || fail "Cannot download the default settings of AliasVault ${version##*/}."
+
+    for variable in "${variables[@]}"; do
+        key="${variable#AV_}"
+        # These need more than a line in .env.
+        case "$key" in
+            LETSENCRYPT_ENABLED) fail "Set up Let's Encrypt after the installation with ./install.sh configure-ssl." ;;
+            POSTGRES_*) fail "Set up an external database after the installation, see the AliasVault documentation." ;;
+        esac
+        grep -q "^$key=" <<< "$ENV_CONTENT" || fail "$variable: AliasVault ${version##*/} has no setting $key."
+        [[ "${!variable}" != *$'\n'* ]] || fail "$variable must be a single line."
+        ENV_CONTENT=$(KEY="$key" LINE="$key=${!variable}" \
+            awk 'index($0, ENVIRON["KEY"] "=") == 1 { print ENVIRON["LINE"]; next } { print }' <<< "$ENV_CONTENT")
+        SETTINGS+="  $key=${!variable}"$'\n'
+    done
+}
+
 confirm_settings() {
     cat <<EOF
 
@@ -79,6 +112,9 @@ AliasVault will be installed in a new container:
   Resources: $CT_CORES cores, $CT_MEMORY MB memory, $CT_DISK GB disk on $CT_STORAGE
   Network:   $CT_IP on $CT_BRIDGE${CT_VLAN:+, VLAN $CT_VLAN}
 
+${SETTINGS:+AliasVault settings:
+
+$SETTINGS}
 EOF
     [ "$CT_YES" = true ] && return
     local reply
@@ -151,12 +187,16 @@ install_aliasvault() {
         cd "$1"
         curl -fsSL "$2" -o install.sh
         chmod +x install.sh
+        if [ -n "$3" ]; then
+            printf "%s\n" "$3" > .env
+        fi
         ./install.sh install -y
-    ' _ "$INSTALL_DIR" "$INSTALL_SCRIPT_URL"
+    ' _ "$INSTALL_DIR" "$INSTALL_SCRIPT_URL" "$ENV_CONTENT"
 }
 
 main() {
     check_host
+    prepare_settings
     [ -n "$CT_ID" ] || CT_ID=$(pvesh get /cluster/nextid)
     [ -n "$CT_STORAGE" ] || CT_STORAGE=$(select_storage rootdir "the container disk")
     [ -n "$CT_TEMPLATE_STORAGE" ] || CT_TEMPLATE_STORAGE=$(select_storage vztmpl "the container template")
@@ -164,15 +204,15 @@ main() {
     create_container
     install_aliasvault
 
-    local address
+    local address port="${AV_HTTPS_PORT:+:$AV_HTTPS_PORT}"
     # Read eth0 only: Docker adds its own addresses to the container.
     address=$(pct exec "$CT_ID" -- ip -4 -o address show dev eth0 scope global | awk 'NR == 1 { sub("/.*", "", $4); print $4 }')
     cat <<EOF
 
 AliasVault is running in container $CT_ID. Open it from your network at:
 
-  https://$address
-  https://$address/admin (the password is shown above, save it now)
+  https://$address$port
+  https://$address$port/admin (the password is shown above, save it now)
 
 To manage AliasVault, open the container and use install.sh:
 

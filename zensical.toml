@@ -16,6 +16,8 @@ nav = [
   { "Home" = "index.md" },
   { "Kubernetes and OpenShift" = "kubernetes.md" },
   { "Proxmox LXC" = "proxmox-lxc.md" },
+  { "Settings" = "settings.md" },
+  { "OCI repository" = "oci-repository.md" },
   { "Support and releases" = "support.md" },
 ]
 

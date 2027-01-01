@@ -23,7 +23,7 @@ config:
   # Domains the SMTP service accepts email for. Also requires smtp.enabled.
   privateEmailDomains: []
   hiddenPrivateEmailDomains: []
-  # IPv4 CIDRs that may open /admin. Empty allows everyone.
+  # IPv4 CIDRs that may open /admin. Empty allows everyone. "private" adds all private ranges.
   adminIpAllowlist: []
   # CIDRs of the ingress controller or router whose X-Forwarded-For and X-Forwarded-Proto are trusted.
   # Narrow this to your cluster's pod network where possible. Empty trusts nothing.
@@ -31,6 +31,12 @@ config:
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
+
+# Extra environment variables for the API, admin, task runner and SMTP service, in Kubernetes format.
+# They win over the variables that the chart sets. api, admin, taskRunner and smtp also have their own extraEnv.
+extraEnv: []
+  # - name: Logging__LogLevel__Default
+  #   value: Information
 
 secrets:
   # Name of an existing Secret with the keys jwt_key and postgres_password.
@@ -69,6 +75,7 @@ externalDatabase:
 
 # The API, admin and task runner always run as a single replica: login state is kept in memory.
 api:
+  extraEnv: []
   resources:
     requests:
       cpu: 50m
@@ -77,6 +84,7 @@ api:
       memory: 1Gi
 
 admin:
+  extraEnv: []
   resources:
     requests:
       cpu: 25m
@@ -85,6 +93,7 @@ admin:
       memory: 768Mi
 
 taskRunner:
+  extraEnv: []
   resources:
     requests:
       cpu: 10m
@@ -116,6 +125,7 @@ smtp:
   replicas: 1
   # Hostname in the SMTP banner, should match the PTR record of the public IP.
   advertisedHostname: ""
+  extraEnv: []
   tls:
     # Secret with the certificate and private key combined in one PEM value.
     existingSecret: ""
@@ -123,6 +133,11 @@ smtp:
   service:
     # Ingress and Route only carry HTTP, so email needs a LoadBalancer or NodePort.
     type: LoadBalancer
+    port: 25
+    submissionPort: 587
+    # Only used with type NodePort or LoadBalancer. Empty lets Kubernetes pick one.
+    nodePort: ""
+    submissionNodePort: ""
     # Local keeps the sender's IP address.
     externalTrafficPolicy: Local
     annotations: {}

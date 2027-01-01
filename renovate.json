@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard", "helpers:pinGitHubActionDigests"],
+  "labels": ["dependencies"],
+  "prHourlyLimit": 4,
+  "prConcurrentLimit": 10,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The AliasVault version in the Helm chart",
+      "managerFilePatterns": ["/^charts/aliasvault/Chart\\.yaml$/"],
+      "matchStrings": ["appVersion: \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "ghcr.io/aliasvault/api",
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "AliasVault itself: always reviewed by a person",
+      "matchPackageNames": ["ghcr.io/aliasvault/api"],
+      "commitMessageTopic": "AliasVault",
+      "addLabels": ["no-automerge", "release:minor"]
+    },
+    {
+      "description": "The docs site (requirements-docs.txt)",
+      "matchFileNames": ["requirements-docs.txt"],
+      "commitMessageTopic": "docs dependency {{depName}}"
+    },
+    {
+      "description": "GitHub Actions: one PR for all minor and patch bumps",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions"
+    }
+  ]
+}

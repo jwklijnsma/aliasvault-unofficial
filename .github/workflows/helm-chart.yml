@@ -1,0 +1,77 @@
+# Checks the Helm chart and installs it with the released AliasVault images on a local Kubernetes cluster.
+name: Helm chart
+
+on:
+  push:
+    branches: [main]
+    paths: [charts/**, .github/workflows/helm-chart.yml]
+  pull_request:
+    paths: [charts/**, .github/workflows/helm-chart.yml]
+  workflow_dispatch:
+  # Called by release.yml, so a release is only tagged on a commit that passes.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Lint and install
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CHART: charts/aliasvault
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Lint
+        run: |
+          helm lint --strict "$CHART"
+          helm template aliasvault "$CHART" --set platform=openshift --set route.enabled=true > openshift.yaml
+          if grep -E 'runAsUser|runAsGroup|fsGroup' openshift.yaml; then
+            echo "OpenShift manifests must leave the user to the SCC"
+            exit 1
+          fi
+
+      # The chart has its own copy of the reverse proxy configuration. When this fails, apply the
+      # upstream change to templates/web-config.yaml and update ci/upstream-nginx.sha256.
+      - name: Upstream nginx configuration is unchanged
+        run: |
+          version=$(sed -n 's/^appVersion: "\(.*\)"/\1/p' "$CHART/Chart.yaml")
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://raw.githubusercontent.com/aliasvault/aliasvault/$version/apps/server/nginx-80-443.conf"
+          sha256sum --check "$GITHUB_WORKSPACE/$CHART/ci/upstream-nginx.sha256"
+
+      # The restricted Pod Security Standard is comparable to the restricted-v2 SCC of OpenShift.
+      - name: Create cluster
+        run: |
+          kind create cluster --wait 2m
+          kubectl create namespace aliasvault
+          kubectl label namespace aliasvault pod-security.kubernetes.io/enforce=restricted
+          kubectl config set-context --current --namespace=aliasvault
+
+      - name: Install
+        run: |
+          helm install aliasvault "$CHART" -f "$CHART/ci/test-values.yaml"
+          "$CHART/ci/smoke-test.sh"
+
+      - name: Upgrade to an arbitrary user ID, like OpenShift assigns
+        run: |
+          before=$(kubectl get secret aliasvault-secrets -o jsonpath='{.data}' | sha256sum)
+          helm upgrade aliasvault "$CHART" -f "$CHART/ci/test-values.yaml" -f "$CHART/ci/arbitrary-uid-values.yaml"
+          "$CHART/ci/smoke-test.sh"
+          after=$(kubectl get secret aliasvault-secrets -o jsonpath='{.data}' | sha256sum)
+          [ "$before" = "$after" ] || { echo "Upgrade changed the generated secrets"; exit 1; }
+
+      - name: Show state on failure
+        if: failure()
+        run: |
+          kubectl get pods,events
+          kubectl logs -l app.kubernetes.io/instance=aliasvault --prefix --tail=50 --all-containers

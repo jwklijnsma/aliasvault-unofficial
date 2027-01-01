@@ -1,0 +1,20 @@
+apiVersion: v2
+name: aliasvault
+description: Unofficial chart for self-hosted AliasVault, an end-to-end encrypted password manager with a built-in email alias server, for Kubernetes and OpenShift
+type: application
+# Set to the release version of this repository when the chart is published.
+version: 0.1.0
+# The AliasVault version this chart is tested with. Renovate updates it.
+appVersion: "0.33.1"
+kubeVersion: ">=1.27.0-0"
+home: https://jwklijnsma.github.io/aliasvault-unofficial/
+icon: https://raw.githubusercontent.com/aliasvault/aliasvault/main/apps/web/public/favicon.png
+sources:
+  - https://github.com/jwklijnsma/aliasvault-unofficial
+  - https://github.com/aliasvault/aliasvault
+keywords:
+  - password-manager
+  - email-alias
+  - openshift
+annotations:
+  artifacthub.io/license: AGPL-3.0-only

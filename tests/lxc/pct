@@ -5,7 +5,11 @@ cmd=$1; id=$2; shift 2
 case $cmd in
   create) echo "pct create $id $*" >&2; [[ "$*" == *"--unprivileged 1"* && "$*" == *"nesting=1,keyctl=1"* ]]
     incus init -q images:ubuntu/26.04 "ct$id" -c security.nesting=true >&2 ;;
-  start) incus start "ct$id" ;;
+  start) incus start "ct$id"
+    if [ -n "${GH_TOKEN:-}" ]; then
+      printf 'machine api.github.com login x-access-token password %s\n' "$GH_TOKEN" | incus file push -q --mode 0600 - "ct$id/root/.netrc"
+      echo netrc | incus file push -q - "ct$id/root/.curlrc"
+    fi ;;
   stop) incus stop "ct$id" ;;
   exec) shift; exec incus exec "ct$id" -T -- "$@" ;;
 esac

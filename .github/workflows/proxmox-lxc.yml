@@ -28,7 +28,7 @@ jobs:
       - name: Incus
         run: |
           sudo curl -fsSL https://pkgs.zabbly.com/key.asc -o /etc/apt/keyrings/zabbly.asc
-          echo "deb [signed-by=/etc/apt/keyrings/zabbly.asc] https://pkgs.zabbly.com/incus/stable noble main" | sudo tee /etc/apt/sources.list.d/zabbly.list
+          echo "deb [signed-by=/etc/apt/keyrings/zabbly.asc] https://pkgs.zabbly.com/incus/stable $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee /etc/apt/sources.list.d/zabbly.list
           sudo apt-get update -qq; sudo apt-get install -y -qq incus >/dev/null; incus --version
           sudo incus admin init --minimal
           sudo iptables -P FORWARD ACCEPT
@@ -39,8 +39,12 @@ jobs:
           [ -z "$(sudo incus list -f csv)" ]
       - name: Static address without gateway fails
         run: "! sudo CT_IP=192.168.1.5/24 proxmox/create-lxc.sh"
+      # Runners share IP addresses, so install.sh can hit the GitHub API rate limit for anonymous
+      # requests. The pct stand-in gives curl in the container this read-only token, for that host only.
       - name: Install
-        run: sudo CT_YES=true proxmox/create-lxc.sh | tee install.log | sed -E 's/(Password:.{0,12}) .*/\1 ***/'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GH_TOKEN CT_YES=true proxmox/create-lxc.sh | tee install.log | sed -E 's/(Password:.{0,12}) .*/\1 ***/'
       - name: Check
         run: |
           cat > check.sh <<'S'
@@ -48,8 +52,9 @@ jobs:
           for i in $(seq 40); do curl -fsSk https://$ip/api 2>/dev/null | grep -qx OK && break; sleep 3; done
           set -ex
           [ "$(curl -fsSk https://$ip/api)" = OK ]
-          curl -fsSk https://$ip/ | grep -q '<div id="app"'
-          curl -fsSkL https://$ip/admin/user/login | grep -q AliasVault
+          curl -fsSk --retry 40 --retry-delay 3 --retry-all-errors https://$ip/ | grep '<div id="app"' >/dev/null
+          # The admin app can start later than the API
+          curl -fsSkL --retry 40 --retry-delay 3 --retry-all-errors https://$ip/admin/user/login | grep AliasVault >/dev/null
           S
           bash check.sh
           grep "https://$(sudo incus exec ct100 -- ip -4 -o addr show dev eth0 | awk '{sub("/.*","",$4); print $4}')$" install.log

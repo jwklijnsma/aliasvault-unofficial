@@ -235,6 +235,10 @@ To manage AliasVault, open the container and use install.sh:
 
   pct enter $CT_ID
   cd $INSTALL_DIR && ./install.sh --help
+
+To update it later, run update-lxc.sh on this host:
+
+  https://jwklijnsma.github.io/aliasvault-unofficial/proxmox-lxc/#update
 EOF
 }
 

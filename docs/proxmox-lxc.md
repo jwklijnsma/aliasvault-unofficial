@@ -14,14 +14,16 @@ This script creates an unprivileged Ubuntu 26.04 LTS container on your Proxmox V
 ## Install
 
 1. Open a shell on the Proxmox VE host as root, and download the script:
-```bash
-curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/main/proxmox/create-lxc.sh -o create-lxc.sh
-```
+
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/main/proxmox/create-lxc.sh -o create-lxc.sh
+    ```
 
 2. Read it if you want to know what it does, then run it:
-```bash
-bash create-lxc.sh
-```
+
+    ```bash
+    bash create-lxc.sh
+    ```
 
 The script shows the settings and asks for confirmation before it creates anything. At the end it shows the address and the admin password.
 
@@ -62,22 +64,49 @@ bash create-lxc.sh
 
 The script stops before it creates anything if a name doesn't exist. See [Settings](settings.md) for the full list.
 
-## Update and configure
+## Update
+
+When a new AliasVault version is out, run the update script on the Proxmox VE host as root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jwklijnsma/aliasvault-unofficial/main/proxmox/update-lxc.sh -o update-lxc.sh
+bash update-lxc.sh
+```
+
+The script:
+
+1. Finds the AliasVault container, and stops if it already has the latest version.
+2. Shows the old and new version and asks for confirmation.
+3. Makes a snapshot. If the storage doesn't support that, it makes a backup.
+4. Updates AliasVault, and checks that the new version runs and responds.
+
+If something fails, it shows how to go back to the old version. It doesn't do that by itself. Remove the snapshot when everything works, because it keeps using disk space.
+
+| Variable | Default | Description |
+|---|---|---|
+| `CT_ID` | finds it | Container ID. You can also give it as an argument: `bash update-lxc.sh 105` |
+| `CT_BACKUP` | `auto` | `auto`, `snapshot`, `backup` or `none` |
+| `CT_BACKUP_STORAGE` | first one found | Storage for the backup |
+| `CT_YES` | `false` | `true` skips all questions |
+
+!!! warning "Updating without the script"
+    `./install.sh update -y` in the container can stop after it has updated only itself. Run `./install.sh update-installer -y` first, then `./install.sh update -y`.
+
+## Configure
 
 Open the container and use `install.sh` as described in the [AliasVault documentation](https://docs.aliasvault.com/installation/script/):
 
-
-    ```bash
-    pct enter <container ID>
-    cd /opt/aliasvault
-    ./install.sh update
-    ```
+```bash
+pct enter <container ID>
+cd /opt/aliasvault
+./install.sh --help
+```
 
 If you use your own reverse proxy, set `FORCE_HTTPS_REDIRECT=false` in `/opt/aliasvault/.env`, run `./install.sh restart`, and point the proxy to port 80 of the container. See [Trusted proxies](https://docs.aliasvault.com/installation/script/advanced/trusted-proxies/) to limit which proxies are trusted.
 
 ## Backup
 
-A Proxmox backup of the container includes all AliasVault data. Create one before each update.
+A Proxmox backup of the container includes all AliasVault data. A snapshot is not a backup: it is on the same disk as the container.
 
 ## Troubleshooting
 

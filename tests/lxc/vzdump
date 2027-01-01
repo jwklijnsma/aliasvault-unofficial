@@ -1,0 +1,3 @@
+#!/bin/sh
+# Test stand-in for Proxmox's vzdump: only records how it was called.
+echo "vzdump $*" | tee -a /tmp/vzdump.log

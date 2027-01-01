@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 # Test stand-in for Proxmox's pct, backed by Incus.
 set -euo pipefail
+if [ "$1" = list ]; then
+  echo "VMID       Status     Lock         Name"
+  incus list -f csv -c ns | sed 's/^ct//' | awk -F, '{ printf "%-10s %-23s %s\n", $1, tolower($2), "test" }'
+  exit
+fi
 cmd=$1; id=$2; shift 2
 case $cmd in
+  status) echo "status: $(incus list -f csv -c s "^ct$id$" | tr '[:upper:]' '[:lower:]')" ;;
+  snapshot)
+    if [ -e /tmp/no-snapshots ]; then echo "snapshot feature is not available" >&2; exit 1; fi
+    [[ "$1" =~ ^[A-Za-z][A-Za-z0-9_-]+$ && ${#1} -le 40 ]]; incus snapshot create "ct$id" "$1" ;;
+  rollback) [ "$2" = --start ]; incus stop "ct$id"; incus snapshot restore "ct$id" "$1"; incus start "ct$id" ;;
+  delsnapshot) incus snapshot delete "ct$id" "$1" ;;
   create) echo "pct create $id $*" >&2; [[ "$*" == *"--unprivileged 1"* && "$*" == *"nesting=1,keyctl=1"* ]]
     incus init -q images:ubuntu/26.04 "ct$id" -c security.nesting=true >&2 ;;
   start) incus start "ct$id"

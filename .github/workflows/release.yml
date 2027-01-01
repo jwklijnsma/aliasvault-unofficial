@@ -170,3 +170,38 @@ jobs:
         if: env.DRY_RUN == 'true'
         run: |
           echo "### Dry run: would release $TAG at ${SHA:0:7} (nothing tagged)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Installs the chart that was just published, from the OCI repository.
+  verify:
+    name: Install the published chart
+    needs: [plan, github]
+    if: needs.plan.outputs.skip != 'true' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CHART: charts/aliasvault
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Create cluster
+        run: |
+          kind create cluster --wait 2m
+          kubectl create namespace aliasvault
+          kubectl label namespace aliasvault pod-security.kubernetes.io/enforce=restricted
+          kubectl config set-context --current --namespace=aliasvault
+
+      # Without a login, so this also fails when the package is not public.
+      - name: Install from the OCI repository
+        run: |
+          helm install aliasvault "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/aliasvault" --version "${TAG#v}" -f "$CHART/ci/test-values.yaml"
+          "$CHART/ci/smoke-test.sh"
+          echo "### ${TAG#v} installs from the OCI repository" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show state on failure
+        if: failure()
+        run: |
+          kubectl get pods,events
+          kubectl logs -l app.kubernetes.io/instance=aliasvault --prefix --tail=50 --all-containers

@@ -40,7 +40,7 @@ bash create-lxc.sh
 
 | | Tested in CI | Tested on real hardware |
 |---|---|---|
-| Helm chart | Install and upgrade on kind, with the restricted Pod Security Standard and a random user ID | Not yet on OpenShift |
+| Helm chart | Install, and upgrade from the last release, on kind, with the restricted Pod Security Standard and a random user ID | Not yet on OpenShift |
 | Proxmox LXC | Install, restart and update in an unprivileged container, with stand-ins for the Proxmox commands | Not yet on Proxmox VE |
 
 Did you try one of these? Please [share the result](https://github.com/jwklijnsma/aliasvault-unofficial/issues).

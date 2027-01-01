@@ -18,7 +18,7 @@ permissions:
 jobs:
   install:
     name: Install and update
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     defaults:
       run:
@@ -91,7 +91,7 @@ jobs:
 
   update:
     name: Update an old version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     defaults:
       run:

@@ -31,6 +31,8 @@ jobs:
           echo "deb [signed-by=/etc/apt/keyrings/zabbly.asc] https://pkgs.zabbly.com/incus/stable $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee /etc/apt/sources.list.d/zabbly.list
           sudo apt-get update -qq; sudo apt-get install -y -qq incus >/dev/null; incus --version
           sudo incus admin init --minimal
+          # Some runners resolve api.github.com to 127.0.0.2, which doesn't work in a container.
+          sudo incus network set incusbr0 raw.dnsmasq "$(printf 'no-resolv\nserver=1.1.1.1\nserver=8.8.8.8')"
           sudo iptables -P FORWARD ACCEPT
           sudo cp tests/lxc/* /usr/local/bin/
       - name: Cancel changes nothing
@@ -104,6 +106,8 @@ jobs:
           echo "deb [signed-by=/etc/apt/keyrings/zabbly.asc] https://pkgs.zabbly.com/incus/stable $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee /etc/apt/sources.list.d/zabbly.list
           sudo apt-get update -qq; sudo apt-get install -y -qq incus >/dev/null; incus --version
           sudo incus admin init --minimal
+          # Some runners resolve api.github.com to 127.0.0.2, which doesn't work in a container.
+          sudo incus network set incusbr0 raw.dnsmasq "$(printf 'no-resolv\nserver=1.1.1.1\nserver=8.8.8.8')"
           sudo iptables -P FORWARD ACCEPT
           sudo cp tests/lxc/* /usr/local/bin/
       - name: Install an old version
